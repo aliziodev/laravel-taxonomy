@@ -133,6 +133,10 @@ return [
     | The package caches tree lookups (tree, flatTree, getNestedTree) and
     | invalidates them automatically whenever a taxonomy is written.
     |
+    | - 'store' (string|null): Name of the cache store to use, as defined in
+    |   config/cache.php. When unset or empty, the application's default store
+    |   is used.
+    |
     | - 'ttl' (int): Cache lifetime in seconds. Defaults to 86400 (24 hours).
     |
     | - 'scope' (class-string|null): Namespaces every cache key the package
@@ -163,6 +167,7 @@ return [
     |
     */
     'cache' => [
+        'store' => env('TAXONOMY_CACHE_STORE'),
         'ttl' => 86400,
         'scope' => null,
     ],

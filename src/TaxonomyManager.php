@@ -6,6 +6,7 @@ use Aliziodev\LaravelTaxonomy\Concerns\NormalizesTaxonomyType;
 use Aliziodev\LaravelTaxonomy\Concerns\ResolvesTaxonomyModel;
 use Aliziodev\LaravelTaxonomy\Enums\TaxonomyType;
 use Aliziodev\LaravelTaxonomy\Models\Taxonomy;
+use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Cache;
@@ -87,6 +88,18 @@ class TaxonomyManager
     }
 
     /**
+     * Resolve the cache store that holds the trees and their version keys.
+     *
+     * Every cache call goes through here: reads and invalidation only work when
+     * they share a store. An unset or empty `taxonomy.cache.store` means the
+     * application's default store.
+     */
+    protected function cacheStore(): Repository
+    {
+        return Cache::store(config('taxonomy.cache.store') ?: null);
+    }
+
+    /**
      * Resolve the cache lifetime for tree lookups.
      *
      * Defaults to the historical 24 hours when `taxonomy.cache.ttl` is unset.
@@ -164,10 +177,10 @@ class TaxonomyManager
         $typeValue = static::normalizeTaxonomyType($type);
         $normalizedType = $typeValue ?? 'all';
         $versionKey = $this->getCacheVersionKey($normalizedType);
-        $version = (int) Cache::get($versionKey, 1);
+        $version = (int) $this->cacheStore()->get($versionKey, 1);
         $cacheKey = $this->cacheKey("taxonomy_tree_{$normalizedType}_{$parentId}_v{$version}");
 
-        return Cache::remember($cacheKey, $this->cacheTtl(), function () use ($type, $parentId) {
+        return $this->cacheStore()->remember($cacheKey, $this->cacheTtl(), function () use ($type, $parentId) {
             $modelClass = $this->getModelClass();
 
             return $modelClass::tree($type, $parentId);
@@ -190,10 +203,10 @@ class TaxonomyManager
         $typeValue = static::normalizeTaxonomyType($type);
         $normalizedType = $typeValue ?? 'all';
         $versionKey = $this->getCacheVersionKey($normalizedType);
-        $version = (int) Cache::get($versionKey, 1);
+        $version = (int) $this->cacheStore()->get($versionKey, 1);
         $cacheKey = $this->cacheKey("taxonomy_flat_tree_{$normalizedType}_{$parentId}_{$depth}_v{$version}");
 
-        return Cache::remember($cacheKey, $this->cacheTtl(), function () use ($type, $parentId, $depth) {
+        return $this->cacheStore()->remember($cacheKey, $this->cacheTtl(), function () use ($type, $parentId, $depth) {
             $modelClass = $this->getModelClass();
 
             return $modelClass::flatTree($type, $parentId, $depth);
@@ -223,7 +236,7 @@ class TaxonomyManager
         $typeValue = static::normalizeTaxonomyType($type);
         $cacheKey = $this->cacheKey($this->nestedTreeKey($typeValue));
 
-        return Cache::remember($cacheKey, $this->cacheTtl(), function () use ($type) {
+        return $this->cacheStore()->remember($cacheKey, $this->cacheTtl(), function () use ($type) {
             $modelClass = $this->getModelClass();
 
             return $modelClass::getNestedTree($type);
@@ -316,12 +329,12 @@ class TaxonomyManager
         $this->bumpCacheVersion($this->getCacheVersionKey($type));
         $this->bumpCacheVersion($this->getCacheVersionKey('all'));
 
-        Cache::forget($this->cacheKey($this->nestedTreeKey($type)));
+        $this->cacheStore()->forget($this->cacheKey($this->nestedTreeKey($type)));
 
         // getNestedTree(null) caches every type under a single key. Without this
         // it survived any single-type invalidation and served a stale tree for
         // the full TTL.
-        Cache::forget($this->cacheKey($this->nestedTreeKey(null)));
+        $this->cacheStore()->forget($this->cacheKey($this->nestedTreeKey(null)));
     }
 
     /**
@@ -350,7 +363,7 @@ class TaxonomyManager
      */
     protected function bumpCacheVersion(string $versionKey): void
     {
-        Cache::forever($versionKey, (int) Cache::get($versionKey, 1) + 1);
+        $this->cacheStore()->forever($versionKey, (int) $this->cacheStore()->get($versionKey, 1) + 1);
     }
 
     /**

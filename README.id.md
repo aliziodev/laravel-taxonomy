@@ -76,6 +76,7 @@ return [
     ],
 
     'cache' => [
+        'store' => env('TAXONOMY_CACHE_STORE'), // null memakai store default
         'ttl'   => 86400, // detik
         'scope' => null,  // lihat Multitenancy
     ],
@@ -470,6 +471,14 @@ Taxonomy::clearCacheForType(TaxonomyType::Category);   // manual, jarang diperlu
 Pembatalan bekerja dengan menaikkan version key, jadi entri kedaluwarsa secara logis alih-alih dienumerasi lalu dihapus — sehingga tetap benar pada cache store yang tidak mendukung tag.
 
 > Jangan bungkus pemanggilan ini dengan `Cache::remember()` lagi. Lapisan kedua yang tanpa versi tidak akan melihat pembatalan dari paket dan akan menyajikan pohon usang.
+
+Untuk menyimpan pohon di store yang berbeda dari bagian lain aplikasi, sebutkan nama store mana pun dari `config/cache.php`:
+
+```dotenv
+TAXONOMY_CACHE_STORE=redis
+```
+
+Bila tidak diisi atau kosong, paket memakai store default Anda. Bila Anda mem-publish `config/taxonomy.php` sebelum v2.16, tambahkan `'store' => env('TAXONOMY_CACHE_STORE')` ke array `cache` di dalamnya; tanpa itu variabel ini tidak berpengaruh.
 
 ## Multitenancy
 
