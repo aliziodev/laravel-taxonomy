@@ -76,6 +76,7 @@ return [
     ],
 
     'cache' => [
+        'store' => env('TAXONOMY_CACHE_STORE'), // null uses the default store
         'ttl'   => 86400, // seconds
         'scope' => null,  // see Multi-tenancy
     ],
@@ -467,6 +468,14 @@ Taxonomy::clearCacheForType(TaxonomyType::Category);   // manual, rarely needed
 Invalidation works by bumping a version key, so entries expire logically rather than being enumerated and deleted — that keeps it correct on cache stores without tag support.
 
 > Do not wrap these calls in another `Cache::remember()`. A second, unversioned layer will not see the package's invalidation and will serve stale trees.
+
+To keep the trees in a different store from the rest of your application, name any store from `config/cache.php`:
+
+```dotenv
+TAXONOMY_CACHE_STORE=redis
+```
+
+Left unset or empty, the package uses your default store. If you published `config/taxonomy.php` before v2.16, add `'store' => env('TAXONOMY_CACHE_STORE')` to its `cache` array, otherwise the variable has no effect.
 
 ## Multi-tenancy
 

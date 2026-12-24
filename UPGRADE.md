@@ -4,6 +4,21 @@
 
 No database changes and no signature changes.
 
+### New: a dedicated cache store
+
+Set `TAXONOMY_CACHE_STORE` to the name of any store in `config/cache.php` to keep the cached trees there instead of in your default store. Without it nothing changes.
+
+**If you have published `config/taxonomy.php`**, add the key to its `cache` array. Laravel does not merge nested arrays into a published config, so without the key the variable has no effect:
+
+```php
+'cache' => [
+    'store' => env('TAXONOMY_CACHE_STORE'),
+    // ...
+],
+```
+
+Trees cached in the previous store are not moved or deleted. They expire with `cache.ttl`. Clear them if you switch back to that store before then, because they will have missed any write made in the meantime.
+
 ### Fixed: the first write after emptying the cache left a stale tree
 
 After `php artisan cache:clear`, or on any empty cache store, the first write to a taxonomy did not invalidate trees that `tree()` and `flatTree()` had cached since. They kept returning the old data until the next write or until `cache.ttl` ran out. `getNestedTree()` was not affected.
