@@ -175,51 +175,33 @@ it('can use taxonomy with models', function () {
 });
 
 it('caches taxonomy trees', function () {
-    // Create taxonomies
     $parent = Taxonomy::create([
         'name' => 'Electronics',
         'type' => TaxonomyType::Category->value,
-    ]);
-
-    Taxonomy::create([
-        'name' => 'Smartphones',
-        'type' => TaxonomyType::Category->value,
-        'parent_id' => $parent->id,
     ]);
 
     // Clear any existing cache
     Cache::flush();
 
     // First call should cache the result
-    $tree1 = Taxonomy::tree(TaxonomyType::Category);
+    expect(Taxonomy::tree(TaxonomyType::Category)->pluck('name')->all())->toBe(['Electronics']);
 
-    // Create another taxonomy after the cache is set
+    // A query-level update fires no model events, so nothing invalidates the
+    // cache and the second call must be served from it.
+    TaxonomyModel::whereKey($parent->id)->update(['name' => 'Renamed']);
+    expect(Taxonomy::tree(TaxonomyType::Category)->pluck('name')->all())->toBe(['Electronics']);
+
+    // Writing through the model invalidates it
     Taxonomy::create([
         'name' => 'Laptops',
         'type' => TaxonomyType::Category->value,
         'parent_id' => $parent->id,
     ]);
 
-    // Second call should return cached result (without the new taxonomy)
-    $tree2 = Taxonomy::tree(TaxonomyType::Category);
+    $tree = Taxonomy::tree(TaxonomyType::Category);
 
-    expect($tree1[0])->not->toBeNull();
-    expect($tree1[0])->toBeInstanceOf(TaxonomyModel::class);
-    expect($tree1[0]->children)->not->toBeNull();
-    expect($tree1[0]->children)->toHaveCount(1);
-    expect($tree2[0])->not->toBeNull();
-    expect($tree2[0])->toBeInstanceOf(TaxonomyModel::class);
-    expect($tree2[0]->children)->not->toBeNull();
-    expect($tree2[0]->children)->toHaveCount(1);
-
-    // Clear cache and get fresh result
-    Cache::flush();
-    $tree3 = Taxonomy::tree(TaxonomyType::Category);
-
-    expect($tree3[0])->not->toBeNull();
-    expect($tree3[0])->toBeInstanceOf(TaxonomyModel::class);
-    expect($tree3[0]->children)->not->toBeNull();
-    expect($tree3[0]->children)->toHaveCount(2);
+    expect($tree->pluck('name')->all())->toBe(['Renamed']);
+    expect($tree->first()?->children)->toHaveCount(1);
 });
 
 it('can paginate find many taxonomies', function () {

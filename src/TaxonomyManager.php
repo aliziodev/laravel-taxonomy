@@ -344,16 +344,13 @@ class TaxonomyManager
 
     /**
      * Increment cache version stored forever to invalidate prior entries.
+     *
+     * A missing key counts as version 1, exactly as the readers treat it, so the
+     * first write after the store is emptied moves on to version 2.
      */
     protected function bumpCacheVersion(string $versionKey): void
     {
-        $current = Cache::get($versionKey);
-        if ($current === null) {
-            Cache::forever($versionKey, 1);
-        } else {
-            $next = is_numeric($current) ? ((int) $current + 1) : 1;
-            Cache::forever($versionKey, $next);
-        }
+        Cache::forever($versionKey, (int) Cache::get($versionKey, 1) + 1);
     }
 
     /**

@@ -1,5 +1,15 @@
 # Upgrade Guide
 
+## Upgrading to v2.16.0
+
+No database changes and no signature changes.
+
+### Fixed: the first write after emptying the cache left a stale tree
+
+After `php artisan cache:clear`, or on any empty cache store, the first write to a taxonomy did not invalidate trees that `tree()` and `flatTree()` had cached since. They kept returning the old data until the next write or until `cache.ttl` ran out. `getNestedTree()` was not affected.
+
+The first write now invalidates them like every other one. There is nothing to change in your application.
+
 ## Upgrading to v2.15.0
 
 No database changes. The taxonomy type parameters are wider.
