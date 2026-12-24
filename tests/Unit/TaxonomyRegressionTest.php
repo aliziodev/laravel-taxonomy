@@ -129,6 +129,24 @@ it('invalidates the all-types nested tree cache on write', function () {
     expect($manager->getNestedTree()->count())->toBe(2);
 });
 
+it('invalidates a tree cached before any version key existed', function (string $method) {
+    $taxonomy = Taxonomy::create(['name' => 'Old', 'type' => TaxonomyType::Category->value]);
+
+    // An empty store, as after `php artisan cache:clear`, holds no version key.
+    Cache::flush();
+
+    $manager = app(TaxonomyManager::class);
+    expect($manager->{$method}(TaxonomyType::Category)->pluck('name')->all())->toBe(['Old'])
+        ->and($manager->{$method}()->pluck('name')->all())->toBe(['Old']);
+
+    // The first write used to store version 1, the very version readers assume
+    // when the key is missing, so the stale tree was served for the whole TTL.
+    $taxonomy->update(['name' => 'New']);
+
+    expect($manager->{$method}(TaxonomyType::Category)->pluck('name')->all())->toBe(['New'])
+        ->and($manager->{$method}()->pluck('name')->all())->toBe(['New']);
+})->with(['tree', 'flatTree', 'getNestedTree']);
+
 /*
 |--------------------------------------------------------------------------
 | Nested set rebuild
