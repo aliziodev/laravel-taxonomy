@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [2.16.0](https://github.com/aliziodev/laravel-taxonomy/compare/v2.15.0...v2.16.0) (2026-12-24)
+
+### Bug Fixes
+
+* invalidate cached trees on the first write to an empty cache store ([1b74438](https://github.com/aliziodev/laravel-taxonomy/commit/1b744380743b951aa56001202390f76a212223ec))
+
+### Features
+
+* allow a dedicated cache store for taxonomy trees ([b240cc1](https://github.com/aliziodev/laravel-taxonomy/commit/b240cc177efefcff55ad064f1ad85e565940799a)), closes [#23](https://github.com/aliziodev/laravel-taxonomy/issues/23)
+
 ## [2.15.0](https://github.com/aliziodev/laravel-taxonomy/compare/v2.14.0...v2.15.0) (2026-11-16)
 
 ### Features
